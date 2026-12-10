@@ -16,7 +16,7 @@
 ![LLM](https://img.shields.io/badge/LLM-DeepSeek%20via%20Token%20Harbor-6f42c1)
 ![Deploy](https://img.shields.io/badge/deployed%20on-Railway-0B0D0E?logo=railway&logoColor=white)
 
-**Live API:** `https://hackathon-production-62f74755.up.railway.app`
+**Live API:** `https://hackathon-production-62f74755.up.railway.app` · 🎬 **[Video demo](video-demo/README.md)**
 
 [Overview](#-overview) · [Data model](#-data-model-in-memory-database) · [Functions](#-functions-and-their-purpose) · [Request flows](#-request--response-flows) · [Calculations](#-how-the-calculations-work) · [Testing](#-testing) · [Run & deploy](#-run-locally) · [Who did what](#-who-did-what)
 
