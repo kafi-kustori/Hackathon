@@ -449,7 +449,7 @@ Because each session runs one event at a time, **30 simultaneous requests on one
 
 | Level | What is covered | Result |
 |---|---|---|
-| **Unit + integration** (`npm test`) | Validation, ordering, gap timer, duplicates, pipeline, all features, evaluator, compiler (with a fake LLM) | ✅ **121 / 121** |
+| **Unit + integration** | Validation, ordering, gap timer, duplicates, pipeline, all features, evaluator, compiler (with a fake LLM) | ✅ **121 / 121** |
 | **Night 0 replay** | The official practice night, real LLM, every answer compared with the expected answer | ✅ **7 / 7** |
 | **Critical edge suite** (live URL) | Malformed JSON, missing/invalid fields, unknown session/account, duplicates, payload mismatch, stale seq, concurrency, HOLD → FRAUD / LEGIT, FREEZE, INTERNAL transfer, hold capacity | ✅ **30 / 30** |
 | **Live burst** | 30 concurrent requests on one account | ✅ 6 approved, 0 overspend, max 0.78 s |
@@ -465,10 +465,7 @@ export LLM_BASE_URL=...           # default https://tokenharbor.ai/v1
 export LLM_MODEL=...              # default deepseek-v4.1-flash-1017-fast
 npm start                         # PORT defaults to 3000
 
-npm test                                                  # unit tests + Night 0 replay
-node scripts/replay.js http://localhost:3000 test/night0.json
 node scripts/critical-tests.js http://localhost:3000      # edge-case suite against a live service
-node scripts/ui-server.js 3001 http://localhost:3000      # optional local test console (ui/)
 ```
 
 ## ☁️ Deployment
@@ -489,10 +486,7 @@ node scripts/ui-server.js 3001 http://localhost:3000      # optional local test 
 | `src/compiler.js`, `src/compiler-prompt.js` | LLM rule compiler |
 | `src/evaluator.js` | Rule evaluation |
 | `src/features.js`, `src/keywords.js` | Built-in facts and features |
-| `test/` | Unit tests + Night 0 end-to-end replay |
-| `scripts/` | Replay, live compile check, critical edge suite, local test console server |
-| `ui/` | Local test console (browser) |
-| `docs/` | Interface contract, spec extracts, video guide |
+| `scripts/` | Replay, live compile check, critical edge suite |
 
 ## 🛠️ Tech stack
 
@@ -519,9 +513,6 @@ node scripts/ui-server.js 3001 http://localhost:3000      # optional local test 
 - **Claude Code (Claude Opus).** Lead coding assistant. It turned the team's plan into task specs and the interface contract, reviewed all code, and wrote features/evaluator, integration and tests.
 - **Claude Code CLI via Token Harbor (DeepSeek V4.1 Flash).** Wrote the core server, ordering, idempotency, money pipeline and the LLM rule compiler.
 - **Command Code (DeepSeek V4 Pro).** Did a second review pass of the core part (gap timer, validation fixes).
-
-A step-by-step guide for the demo video (in Bangla) is in [docs/VIDEO_GUIDE.md](docs/VIDEO_GUIDE.md).
-
 ## 🙏 Credits
 
 - [Token Harbor](https://tokenharbor.ai) OpenAI-compatible API gateway; DeepSeek models

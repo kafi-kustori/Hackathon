@@ -4,3 +4,9 @@ node_modules/
 *.log
 media/
 .team/
+
+# kept locally, not published
+docs/
+tasks/
+ui/
+test/
