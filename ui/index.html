@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Watch Console</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1b1f24; --muted: #667085; --line: #e4e7ec;
+    --accent: #2f6fed; --ok: #12805c; --warn: #b54708; --bad: #c01048; --code: #f2f4f7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1115; --panel: #171a21; --text: #e6e9ef; --muted: #98a2b3; --line: #2a2f3a;
+      --accent: #6e9bff; --ok: #3ccb8f; --warn: #f5a524; --bad: #ff5c8a; --code: #11141a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); display: inline-block; }
+  .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
+  main { display: grid; grid-template-columns: minmax(320px, 460px) 1fr; gap: 16px; padding: 16px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 16px; }
+  section h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 10px; }
+  label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+  input, select, textarea { width: 100%; background: var(--code); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; font: inherit; }
+  textarea { font: 12px/1.45 ui-monospace, Consolas, monospace; min-height: 300px; resize: vertical; }
+  .row { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 110px; }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 8px 12px; font: inherit; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  button:disabled { opacity: .5; cursor: default; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  tr.entry { cursor: pointer; }
+  tr.entry:hover { background: var(--code); }
+  .pill { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; }
+  .APPROVE, .ACK, .s200 { color: var(--ok); } .HOLD { color: var(--warn); } .DECLINE, .err { color: var(--bad); }
+  pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin: 6px 0; overflow: auto; font: 12px/1.4 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+  .muted { color: var(--muted); }
+  .accounts { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .acct { border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  .acct b { font-size: 16px; display: block; }
+  .match { font-weight: 700; } .match.yes { color: var(--ok); } .match.no { color: var(--bad); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Night Watch — local test console</h1>
+  <span><span id="healthDot" class="dot"></span> <span id="healthText" class="muted">checking…</span></span>
+  <button class="ghost" id="healthBtn">GET /health</button>
+  <span class="muted" style="margin-left:auto">UI → /api → http://localhost:3000</span>
+</header>
+<main>
+  <div>
+    <section>
+      <h2>Session</h2>
+      <div class="row">
+        <div><label>session_id</label><input id="sid"></div>
+        <div style="max-width:90px"><label>next seq</label><input id="seq" type="number" min="1"></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div><label>next ts (+1 min after each send)</label><input id="ts"></div>
+      </div>
+      <div class="btns">
+        <button class="ghost" id="newSession">New session id</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Build an event</h2>
+      <div class="row">
+        <div><label>type</label><select id="type"></select></div>
+        <div style="flex:0"><button class="ghost" id="fill">Fill template</button></div>
+      </div>
+      <div style="margin-top:8px"><label>request body (edit freely)</label><textarea id="body" spellcheck="false"></textarea></div>
+      <div class="btns">
+        <button id="send">POST /decide</button>
+        <button class="ghost" id="sendDup" title="Send the last request again unchanged">Re-send last (duplicate)</button>
+        <button class="ghost" id="sendBad" title="Send a body that is not JSON">Send malformed JSON</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Scenarios</h2>
+      <div class="btns" style="margin-top:0">
+        <button id="night0">Replay Night 0 (with expected check)</button>
+        <button class="ghost" id="ooo">Out-of-order: seq n+1 then n</button>
+        <button class="ghost" id="gap">Gap: skip a seq, then send it late</button>
+        <button class="ghost" id="burst">Burst: 10 transfers at once</button>
+      </div>
+      <p class="muted" style="margin:10px 0 0">Scenarios use the session above. Start with <b>SESSION_START</b> (seq 1) first, except Night 0 which makes its own session.</p>
+    </section>
+  </div>
+
+  <div>
+    <section>
+      <h2>Accounts (from balance_after of responses)</h2>
+      <div class="accounts" id="accounts"><span class="muted">No money events yet.</span></div>
+    </section>
+    <section>
+      <h2>Log <button class="ghost" id="clear" style="float:right;padding:3px 8px;font-size:12px">clear</button></h2>
+      <table>
+        <thead><tr><th>#</th><th>seq</th><th>type</th><th>HTTP</th><th>result</th><th>ms</th><th>check</th></tr></thead>
+        <tbody id="log"></tbody>
+      </table>
+      <p class="muted" style="margin:8px 0 0">Click a row to see the request and the response.</p>
+    </section>
+  </div>
+</main>
+
+<script>
+const TYPES = ['SESSION_START','LOGIN','SIM_SWAP','DEVICE_CHANGE','PASSWORD_RESET','BENEFICIARY_ADD','TRANSFER',
+  'MFS_CASHOUT','CARD_TXN','BILL_PAY','SALARY_CREDIT','REMITTANCE_IN','RULES_UPDATE','ANALYST_VERDICT','SESSION_END'];
+const $ = (id) => document.getElementById(id);
+let night0 = null, lastBody = null, counter = 0;
+const balances = {};
+
+const customer = (id = 'C-113') => ({ id, segment: 'SALARIED', age_band: '26-35', account_age_days: 1460,
+  last_active_days: 1, avg_monthly_out: 30000, home_geo: 'Rajshahi' });
+
+function freshSid() { return 'UI-' + Math.random().toString(36).slice(2, 8).toUpperCase(); }
+function fmtTs(d) {
+  const p = (n) => String(n).padStart(2, '0');
+  const b = new Date(d.getTime() + 6 * 3600 * 1000); // shift to +06:00 wall clock
+  return `${b.getUTCFullYear()}-${p(b.getUTCMonth()+1)}-${p(b.getUTCDate())}T${p(b.getUTCHours())}:${p(b.getUTCMinutes())}:${p(b.getUTCSeconds())}+06:00`;
+}
+function bumpTs(ts, minutes = 1) { return fmtTs(new Date(Date.parse(ts) + minutes * 60000)); }
+
+function resetSession() {
+  $('sid').value = freshSid(); $('seq').value = 1; $('ts').value = '2026-12-10T22:30:00+06:00';
+  $('type').value = 'SESSION_START'; fillTemplate();
+}
+
+function template(type) {
+  const env = { session_id: $('sid').value, seq: Number($('seq').value), type, ts: $('ts').value, received_at: $('ts').value };
+  const rules = night0 ? night0.deliveries.find((d) => d.event.type === 'RULES_UPDATE').event.rules
+    : { version: 'R-0', default: { decision: 'APPROVE', reason: 'NONE' }, rules: [] };
+  switch (type) {
+    case 'SESSION_START': return { ...env, config: { night_start: '2026-12-10T22:30:00+06:00', night_end: '2026-12-11T04:00:00+06:00',
+      hold_capacity_per_hour: 5, gap_timeout_ms: 1500,
+      accounts: [{ account_id: 'A-113', customer_id: 'C-113', balance: 80000 }, { account_id: 'A-202', customer_id: 'C-202', balance: 20000 }],
+      rules } };
+    case 'SESSION_END': return env;
+    case 'LOGIN': return { ...env, customer: customer(), device_id: 'D-ff02', geo: 'Dhaka', success: false };
+    case 'SIM_SWAP': return { ...env, customer: customer() };
+    case 'DEVICE_CHANGE': return { ...env, customer: customer(), old_device_id: 'D-aa01', new_device_id: 'D-ff02' };
+    case 'PASSWORD_RESET': return { ...env, customer: customer(), device_id: 'D-ff02', method: 'SMS_OTP' };
+    case 'BENEFICIARY_ADD': return { ...env, customer: customer(), beneficiary: { account_id: 'X-771', bank: 'Eastern Bank', name: 'Rakib Traders' } };
+    case 'TRANSFER': return { ...env, customer: customer(), account_id: 'A-113', amount: 15000, rail: 'NPSB', device_id: 'D-ff02', geo: 'Dhaka',
+      counterparty: { account_id: 'X-771', bank: 'Eastern Bank', name: 'Rakib Traders', first_seen: null }, memo: 'invest bonus' };
+    case 'MFS_CASHOUT': return { ...env, customer: customer(), account_id: 'A-113', amount: 5000, agent_id: 'AG-9', geo: 'Dhaka', memo: null };
+    case 'CARD_TXN': return { ...env, customer: customer(), account_id: 'A-113', amount: 1200, card_id: 'K-5531',
+      merchant: { id: 'M-77', category: 'GROCERY', country: 'BD' }, entry_mode: 'POS' };
+    case 'BILL_PAY': return { ...env, customer: customer(), account_id: 'A-113', amount: 2500, biller_category: 'ELECTRICITY' };
+    case 'SALARY_CREDIT': return { ...env, customer: customer(), account_id: 'A-113', amount: 50000, source: 'ACME Ltd' };
+    case 'REMITTANCE_IN': return { ...env, customer: customer(), account_id: 'A-113', amount: 30000, source_country: 'AE' };
+    case 'RULES_UPDATE': return { ...env, rules };
+    case 'ANALYST_VERDICT': return { ...env, ref_seq: Math.max(1, Number($('seq').value) - 1), verdict: 'FRAUD' };
+  }
+}
+function fillTemplate() { $('body').value = JSON.stringify(template($('type').value), null, 2); }
+
+async function post(bodyText) {
+  const t0 = performance.now();
+  try {
+    const r = await fetch('/api/decide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: bodyText });
+    const text = await r.text();
+    let json; try { json = JSON.parse(text); } catch { json = { raw: text }; }
+    return { status: r.status, body: json, ms: Math.round(performance.now() - t0) };
+  } catch (e) { return { status: 0, body: { error: String(e) }, ms: Math.round(performance.now() - t0) }; }
+}
+
+function stripExpl(b) { const { explanation, ...rest } = b || {}; return JSON.stringify(rest); }
+
+function logRow(reqText, res, expected) {
+  let req; try { req = JSON.parse(reqText); } catch { req = null; }
+  const n = ++counter;
+  const tr = document.createElement('tr'); tr.className = 'entry';
+  const result = res.body && res.body.error ? `<span class="err">${res.body.error}</span>`
+    : res.body && res.body.decision ? `<span class="pill ${res.body.decision}">${res.body.decision}</span> <span class="muted">${(res.body.reason_codes || []).join(', ')}</span>`
+    : '';
+  let check = '';
+  if (expected) {
+    const ok = expected.status === res.status && stripExpl(expected.body) === stripExpl(res.body);
+    check = `<span class="match ${ok ? 'yes' : 'no'}">${ok ? 'match' : 'DIFF'}</span>`;
+  }
+  tr.innerHTML = `<td class="muted">${n}</td><td>${req && req.seq != null ? req.seq : '—'}</td><td>${req && req.type ? req.type : '(raw)'}</td>
+    <td class="${res.status === 200 ? 's200' : 'err'}">${res.status || 'ERR'}</td><td>${result}</td><td class="muted">${res.ms}</td><td>${check}</td>`;
+  const detail = document.createElement('tr'); detail.hidden = true;
+  const exp = expected ? `<div class="muted">expected (${expected.status})</div><pre>${esc(JSON.stringify(expected.body, null, 2))}</pre>` : '';
+  detail.innerHTML = `<td colspan="7"><div class="muted">request</div><pre>${esc(req ? JSON.stringify(req, null, 2) : reqText)}</pre>
+    <div class="muted">response</div><pre>${esc(JSON.stringify(res.body, null, 2))}</pre>${exp}</td>`;
+  tr.onclick = () => { detail.hidden = !detail.hidden; };
+  const log = $('log'); log.prepend(detail); log.prepend(tr);
+  if (req && req.account_id && res.body && typeof res.body.balance_after === 'number') {
+    balances[req.session_id + ' / ' + req.account_id] = res.body.balance_after; renderAccounts();
+  }
+}
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+function renderAccounts() {
+  const el = $('accounts'); el.innerHTML = '';
+  for (const [k, v] of Object.entries(balances)) {
+    const d = document.createElement('div'); d.className = 'acct';
+    d.innerHTML = `<span class="muted">${esc(k)}</span><b>৳ ${v.toLocaleString()}</b>`; el.appendChild(d);
+  }
+}
+
+function advance() { $('seq').value = Number($('seq').value) + 1; $('ts').value = bumpTs($('ts').value); }
+
+async function sendCurrent() {
+  const text = $('body').value; lastBody = text;
+  const res = await post(text); logRow(text, res);
+  advance(); fillTemplate();
+}
+
+async function health() {
+  try {
+    const r = await fetch('/api/health'); const j = await r.json();
+    const ok = r.status === 200 && j.status === 'ok';
+    $('healthDot').className = 'dot ' + (ok ? 'ok' : 'bad'); $('healthText').textContent = ok ? 'API up' : 'API answered ' + r.status;
+  } catch { $('healthDot').className = 'dot bad'; $('healthText').textContent = 'API down — start npm start'; }
+}
+
+async function replayNight0() {
+  const sid = 'N0-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+  const ds = night0.deliveries; const wave = (night0.waves || []).find((w) => w.kind === 'ooo');
+  for (let i = 0; i < ds.length; i++) {
+    if (ds[i].wave !== 'ooo') {
+      const t = JSON.stringify({ ...ds[i].event, session_id: sid });
+      logRow(t, await post(t), ds[i]); continue;
+    }
+    const group = []; while (i < ds.length && ds[i].wave === 'ooo') group.push(ds[i++]); i--;
+    const order = wave ? wave.order : group.map((g) => g.event.seq);
+    const ps = order.map((seq, k) => new Promise((res) => setTimeout(res, k * 50)).then(async () => {
+      const g = group.find((x) => x.event.seq === seq); const t = JSON.stringify({ ...g.event, session_id: sid });
+      return { t, g, r: await post(t) };
+    }));
+    for (const { t, g, r } of await Promise.all(ps)) logRow(t, r, g);
+  }
+}
+
+function eventAt(type, seqOffset, minutes) {
+  const e = template(type); e.seq = Number($('seq').value) + seqOffset; e.ts = bumpTs($('ts').value, minutes); e.received_at = e.ts; return e;
+}
+async function scenarioOoo() {
+  const a = eventAt('LOGIN', 0, 0), b = eventAt('SIM_SWAP', 1, 1);
+  const pb = post(JSON.stringify(b)); await new Promise((r) => setTimeout(r, 80)); const pa = post(JSON.stringify(a));
+  const [rb, ra] = await Promise.all([pb, pa]); logRow(JSON.stringify(b), rb); logRow(JSON.stringify(a), ra);
+  $('seq').value = b.seq + 1; $('ts').value = bumpTs(b.ts); fillTemplate();
+}
+async function scenarioGap() {
+  const missing = eventAt('LOGIN', 0, 0), later = eventAt('SIM_SWAP', 1, 1);
+  logRow(JSON.stringify(later), await post(JSON.stringify(later)));   // waits ~gap_timeout_ms, then processed
+  logRow(JSON.stringify(missing), await post(JSON.stringify(missing))); // late copy -> 409 STALE_SEQ
+  $('seq').value = later.seq + 1; $('ts').value = bumpTs(later.ts); fillTemplate();
+}
+async function scenarioBurst() {
+  const evs = []; for (let k = 0; k < 10; k++) { const e = eventAt('TRANSFER', k, k); e.amount = 9000; e.counterparty.first_seen = '2026-01-01'; evs.push(e); }
+  const res = await Promise.all(evs.map((e) => post(JSON.stringify(e))));
+  res.forEach((r, k) => logRow(JSON.stringify(evs[k]), r));
+  $('seq').value = evs[9].seq + 1; $('ts').value = bumpTs(evs[9].ts); fillTemplate();
+}
+
+for (const t of TYPES) { const o = document.createElement('option'); o.textContent = t; $('type').appendChild(o); }
+$('type').onchange = fillTemplate; $('fill').onclick = fillTemplate;
+$('newSession').onclick = resetSession; $('healthBtn').onclick = health;
+$('send').onclick = sendCurrent;
+$('sendDup').onclick = async () => { if (lastBody) logRow(lastBody, await post(lastBody)); };
+$('sendBad').onclick = async () => { const t = '{"session_id": "oops", '; logRow(t, await post(t)); };
+$('night0').onclick = replayNight0; $('ooo').onclick = scenarioOoo; $('gap').onclick = scenarioGap; $('burst').onclick = scenarioBurst;
+$('clear').onclick = () => { $('log').innerHTML = ''; counter = 0; };
+
+fetch('/night0.json').then((r) => r.json()).then((j) => { night0 = j; resetSession(); }).catch(resetSession);
+health(); setInterval(health, 10000);
+</script>
+</body>
+</html>
