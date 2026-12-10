@@ -231,8 +231,9 @@ export function validateEvent(event) {
 
   const type = event.type;
   if (absent(type)) return 'MISSING_FIELD';
-  // Anything that is not one of the fifteen event types is UNKNOWN_TYPE.
-  if (typeof type !== 'string' || !EVENT_TYPES.has(type)) return 'UNKNOWN_TYPE';
+  if (typeof type !== 'string') return 'INVALID_FIELD';
+  // A string that is not one of the fifteen event types is UNKNOWN_TYPE.
+  if (!EVENT_TYPES.has(type)) return 'UNKNOWN_TYPE';
 
   const timestamps = checkTimestamp(event, 'ts') || checkTimestamp(event, 'received_at');
   if (timestamps) return timestamps;

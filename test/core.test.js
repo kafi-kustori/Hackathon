@@ -320,6 +320,23 @@ test('a later buffered arrival does not postpone the gap timeout', async () => {
   assert.equal((await held).status, 200);
 });
 
+test('the gap timer restarts when the missing seq arrives', async () => {
+  const h = makeApp();
+  await send(h.app, sessionStart({}, { gap_timeout_ms: 300 }));
+
+  const fourth = send(h.app, login(4)); // seq 2 still missing, timer starts
+  await delay(100);
+
+  const second = await send(h.app, login(2)); // nextSeq advances to 3
+  assert.deepEqual(second.body, ACK);
+
+  // seq 3 must get a full new gap window from seq 2's arrival, not the tail of seq 2's.
+  await delay(220);
+  const third = await send(h.app, login(3));
+  assert.deepEqual(third.body, ACK, 'seq 3 is still in time because the timer restarted');
+  assert.deepEqual((await fourth).body, ACK);
+});
+
 test('two sessions are independent', async () => {
   const h = makeApp();
   h.plan.R1 = { decision: 'DECLINE', reason: 'ACCOUNT_TAKEOVER', freeze: true };
@@ -480,6 +497,7 @@ const VALIDATION_CASES = [
   ['config: balance not an integer', sessionStart({}, { accounts: [{ account_id: ACCOUNT, customer_id: 'C-1', balance: 'many' }] }), 'INVALID_FIELD'],
   ['unknown type', login(2, { type: 'FOO' }), 'UNKNOWN_TYPE'],
   ['type in the wrong case', login(2, { type: 'transfer' }), 'UNKNOWN_TYPE'],
+  ['type not a string', login(2, { type: 123 }), 'INVALID_FIELD'],
 ];
 
 for (const [label, event, code] of VALIDATION_CASES) {

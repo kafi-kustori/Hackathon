@@ -105,6 +105,10 @@ function claim(session, seq, entry) {
   entry.state = 'running';
   session.nextSeq = seq + 1;
   enqueue(session, () => run(session, seq, entry));
+  // The gap window belongs to the *current* missing seq. Advancing nextSeq (because
+  // that seq arrived or was given up) restarts the timer so the next missing seq gets
+  // a full gap_timeout_ms rather than the remainder of the previous seq's window.
+  restartGapTimer(session);
 }
 
 async function run(session, seq, entry) {
