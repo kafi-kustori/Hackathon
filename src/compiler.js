@@ -16,7 +16,7 @@
 import { SYSTEM_PROMPT, isKnownFact, buildUserPrompt } from './compiler-prompt.js';
 
 const DEFAULT_BASE_URL = 'https://tokenharbor.ai/v1';
-const DEFAULT_MODEL = 'deepseek-v4.1-flash';
+const DEFAULT_MODEL = 'deepseek-v4.1-flash-1017-fast';
 const DEFAULT_TIMEOUT_MS = 6500;
 
 const MAX_DEPTH = 8;

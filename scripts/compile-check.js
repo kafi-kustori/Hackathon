@@ -129,7 +129,7 @@ if (apiKey === '') {
 }
 
 console.log(`base url : ${process.env.LLM_BASE_URL || 'https://tokenharbor.ai/v1'}`);
-console.log(`model    : ${process.env.LLM_MODEL || 'deepseek-v4.1-flash'}`);
+console.log(`model    : ${process.env.LLM_MODEL || 'deepseek-v4.1-flash-1017-fast'}`);
 console.log('');
 
 let failures = 0;

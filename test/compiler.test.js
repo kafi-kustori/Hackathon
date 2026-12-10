@@ -128,7 +128,7 @@ test('Night 0 R-1 text compiles to exactly the rule of section 1.7', async () =>
   assert.deepEqual(result.rules, [EXPECTED_R1]);
   assert.equal(fetchMock.calls.length, 1);
   assert.equal(fetchMock.calls[0].url, 'https://tokenharbor.ai/v1/chat/completions');
-  assert.equal(fetchMock.calls[0].body.model, 'deepseek-v4.1-flash');
+  assert.equal(fetchMock.calls[0].body.model, 'deepseek-v4.1-flash-1017-fast');
   assert.equal(fetchMock.calls[0].body.temperature, 0);
   assert.equal(fetchMock.calls[0].body.messages[0].role, 'system');
   assert.equal(fetchMock.calls[0].body.messages[0].content, SYSTEM_PROMPT);

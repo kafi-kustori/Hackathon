@@ -63,11 +63,19 @@ POST /decide
 # Node.js 22+; no npm dependencies
 export LLM_API_KEY=...            # OpenAI-compatible chat completions API key
 export LLM_BASE_URL=...           # default https://tokenharbor.ai/v1
-export LLM_MODEL=...              # default deepseek-v4.1-flash
+export LLM_MODEL=...              # default deepseek-v4.1-flash-1017-fast
 npm start                         # PORT defaults to 3000
 npm test                          # unit tests + Night 0 replay
 node scripts/replay.js http://localhost:3000 test/night0.json
+node scripts/critical-tests.js http://localhost:3000   # edge-case suite against a live service
+node scripts/ui-server.js 3001 http://localhost:3000    # optional local test console (ui/)
 ```
+
+## Deployment
+
+Deployed on Railway as one always-on Node process (state is in memory, so the instance must not
+sleep). Start command `npm start`; environment: `LLM_API_KEY` (required), `LLM_MODEL`, `LLM_BASE_URL`.
+The platform provides `PORT`.
 
 ## Tech stack
 
@@ -81,4 +89,10 @@ node scripts/replay.js http://localhost:3000 test/night0.json
   features/evaluator, integration and tests
 - **Claude Code CLI via Token Harbor (DeepSeek V4.1 Flash)** — core server, ordering, idempotency,
   money pipeline; LLM rule compiler
-- At runtime: an LLM (via Token Harbor) translates the spoken rules
+- **Command Code (DeepSeek V4 Pro)** — second review pass of the core part (gap timer, validation fixes)
+- At runtime: an LLM (Token Harbor gateway, model `deepseek-v4.1-flash-1017-fast`) translates the spoken rules
+
+## Credits
+
+- [Token Harbor](https://tokenharbor.ai) OpenAI-compatible API gateway; DeepSeek models
+- Node.js standard library only; no third-party packages
