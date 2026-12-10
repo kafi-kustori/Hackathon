@@ -79,6 +79,6 @@ node scripts/replay.js http://localhost:3000 test/night0.json
 
 - **Claude Code (Claude Opus)** — lead: planning, specs and interface contract, review of all code,
   features/evaluator, integration and tests
-- **Command Code (DeepSeek V4 Pro)** — core server, ordering, idempotency, money pipeline
-- **Claude Code CLI via Token Harbor (DeepSeek V4.1 Flash)** — LLM rule compiler
+- **Claude Code CLI via Token Harbor (DeepSeek V4.1 Flash)** — core server, ordering, idempotency,
+  money pipeline; LLM rule compiler
 - At runtime: an LLM (via Token Harbor) translates the spoken rules
